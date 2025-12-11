@@ -128,80 +128,86 @@ def ssxx():
 
     for i in range(len(JSON['data']['content_info'])):
         print("正在观看----" + JSON['data']['c_short_name'] + " 第" + str(i) + "章" + "----共找到" + str(
-            len(JSON['data']['content_info'][i]['section_list'])) + "个视频。")
+            len(JSON['data']['content_info'][i]['section_list'])) + "个小节。")
         for j in range(len(JSON['data']['content_info'][i]['section_list'])):
-            cards_id = '0'
+            print("  第" + str(j + 1) + "小节：" + "共" + str(
+                len(JSON['data']['content_info'][i]['section_list'][j]['leaf_list'])) + "个视频。")
+            for k in range(len(JSON['data']['content_info'][i]['section_list'][j]['leaf_list'])):
+                print("    第" + str(k + 1) + "个视频：")
+                video_id = str(JSON['data']['content_info'][i]['section_list'][j]['leaf_list'][k]['id'])
 
-            video_id = str(JSON['data']['content_info'][i]['section_list'][j]['leaf_list'][0]['id'])
+                url = 'https://www.yuketang.cn/mooc-api/v1/lms/learn/leaf_info/' + classroom_id + '/' + video_id + '/'
+                response = session.get(url=url, headers=headers)
 
-            url = 'https://www.yuketang.cn/mooc-api/v1/lms/learn/leaf_info/' + classroom_id + '/' + video_id + '/'
-            response = session.get(url=url, headers=headers)
+                JSON_TEMP = json.loads(response.text)
 
-            JSON_TEMP = json.loads(response.text)
+                ccid = JSON_TEMP['data']['content_info']['media']['ccid']
+                print(f"      ccid={ccid}")
+                d = JSON_TEMP['data']['content_info']['media']['duration']
+                print(f"      视频时长：{d} 秒")
 
-            ccid = JSON_TEMP['data']['content_info']['media']['ccid']
-            d = JSON_TEMP['data']['content_info']['media']['duration']
-
-            v = str(JSON_TEMP['data']['id'])
-            u = str(JSON_TEMP['data']['user_id'])
-            timestamp_ms = int(time.time() * 1000)
-            url = "https://www.yuketang.cn/video-log/get_video_watch_progress/?cid=" + c_course_id + "&user_id=" + u + "&classroom_id=" + classroom_id + "&video_type=video&vtype=rate&video_id=" + video_id + "&snapshot=1"
-            response_new = session.get(url=url, headers=headers)
-            JSON_NEW = json.loads(response_new.text)
-            if d == 0:
+                v = str(JSON_TEMP['data']['id'])
+                print(f"      课程视频id：{v}")
+                u = str(JSON_TEMP['data']['user_id'])
+                print(f"      用户id：{u}")
+                timestamp_ms = int(time.time() * 1000)
                 url = "https://www.yuketang.cn/video-log/get_video_watch_progress/?cid=" + c_course_id + "&user_id=" + u + "&classroom_id=" + classroom_id + "&video_type=video&vtype=rate&video_id=" + video_id + "&snapshot=1"
                 response_new = session.get(url=url, headers=headers)
                 JSON_NEW = json.loads(response_new.text)
-                try:
-                    d = int(JSON_NEW[video_id]['video_length'])
-                except Exception as e:
-                    pass
-
-            try:
-                sunci = JSON_NEW['data'][video_id]['completed']
-            except Exception as e:
-                sunci = 0
-
-            while sunci != 1:
-                for k in range(25):
-                    time.sleep(0.6)
-                    print("正在观看第" + str(i) + "章 第" + str(j + 1) + "个视频----当前进度：" + str(4 * (k + 1)) + "%")
-                    url = 'https://www.yuketang.cn/video-log/heartbeat/'
-                    data = '{"heart_data":[{"i":5,"et":"heartbeat","p":"web","n":"ali-cdn.xuetangx.com","lob":"ykt","cp":' + str(
-                        d * (1 + k) / 25) + ',"fp":100,"tp":100,"sp":5,"ts":"' + str(timestamp_ms + d * (
-                            1 + k) * 2500) + '","u":' + u + ',"uip":"","c":' + c_course_id + ',"v":' + v + ',"skuid":' + str(
-                        s_id) + ',"classroomid":"' + classroom_id + '","cc":"' + ccid + '","d":' + str(
-                        d) + ',"pg":"' + video_id + '_x33v","sq":11,"t":"video","cards_id":0,"slide":0,"v_url":""}]}'
-
-                    headers1 = {
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/106.0.0.0 Safari/537.36 Edg/106.0.1370.42',
-                        'Content-Type': 'application/json',
-                        'authority': 'changjiang.yuketang.cn',
-                        'method': 'GET',
-                        'path': '/v2/api/web/courses/list?identity=2',
-                        'referer': 'https://changjiang.yuketang.cn/v2/web/personal/info',
-                        'sec-fetch-dest': 'empty',
-                        'sec-fetch-mode': 'cors',
-                        'sec-fetch-site': 'same-origin',
-                        # 'university-id':'2727',
-                    }
-
-                    response = session.post(url=url, data=data, headers=headers1)
-
+                if d == 0:
                     url = "https://www.yuketang.cn/video-log/get_video_watch_progress/?cid=" + c_course_id + "&user_id=" + u + "&classroom_id=" + classroom_id + "&video_type=video&vtype=rate&video_id=" + video_id + "&snapshot=1"
                     response_new = session.get(url=url, headers=headers)
                     JSON_NEW = json.loads(response_new.text)
-                    has_watched = JSON_NEW['data'][video_id]['watch_length']
-                    if d == 0:
-                        d = int(JSON_NEW[video_id]['video_length'])
-                    
-
                     try:
-                        sunci = JSON_NEW['data'][video_id]['completed']
+                        d = int(JSON_NEW[video_id]['video_length'])
                     except Exception as e:
-                        sunci = 0
-                    if sunci == 1:
-                        break
+                        pass
+
+                try:
+                    sunci = JSON_NEW['data'][video_id]['completed']
+                except Exception as e:
+                    sunci = 0
+
+                while sunci != 1:
+                    for k in range(25):
+                        time.sleep(0.6)
+                        print("正在观看第" + str(i) + "章 第" + str(j + 1) + "个视频----当前进度：" + str(4 * (k + 1)) + "%")
+                        url = 'https://www.yuketang.cn/video-log/heartbeat/'
+                        data = '{"heart_data":[{"i":5,"et":"heartbeat","p":"web","n":"ali-cdn.xuetangx.com","lob":"ykt","cp":' + str(
+                            d * (1 + k) / 25) + ',"fp":100,"tp":100,"sp":5,"ts":"' + str(timestamp_ms + d * (
+                                1 + k) * 2500) + '","u":' + u + ',"uip":"","c":' + c_course_id + ',"v":' + v + ',"skuid":' + str(
+                            s_id) + ',"classroomid":"' + classroom_id + '","cc":"' + ccid + '","d":' + str(
+                            d) + ',"pg":"' + video_id + '_x33v","sq":11,"t":"video","cards_id":0,"slide":0,"v_url":""}]}'
+
+                        headers1 = {
+                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/106.0.0.0 Safari/537.36 Edg/106.0.1370.42',
+                            'Content-Type': 'application/json',
+                            'authority': 'changjiang.yuketang.cn',
+                            'method': 'GET',
+                            'path': '/v2/api/web/courses/list?identity=2',
+                            'referer': 'https://changjiang.yuketang.cn/v2/web/personal/info',
+                            'sec-fetch-dest': 'empty',
+                            'sec-fetch-mode': 'cors',
+                            'sec-fetch-site': 'same-origin',
+                            # 'university-id':'2727',
+                        }
+
+                        response = session.post(url=url, data=data, headers=headers1)
+
+                        url = "https://www.yuketang.cn/video-log/get_video_watch_progress/?cid=" + c_course_id + "&user_id=" + u + "&classroom_id=" + classroom_id + "&video_type=video&vtype=rate&video_id=" + video_id + "&snapshot=1"
+                        response_new = session.get(url=url, headers=headers)
+                        JSON_NEW = json.loads(response_new.text)
+                        has_watched = JSON_NEW['data'][video_id]['watch_length']
+                        if d == 0:
+                            d = int(JSON_NEW[video_id]['video_length'])
+                        
+
+                        try:
+                            sunci = JSON_NEW['data'][video_id]['completed']
+                        except Exception as e:
+                            sunci = 0
+                        if sunci == 1:
+                            break
     print("这门课看完了啊！ 孙辞期待与您的下次相遇！")
 
 
